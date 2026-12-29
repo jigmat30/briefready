@@ -54,7 +54,7 @@ def home():
 
     return f"""
     <h1>BriefReady</h1>
-    <form method="post">
+        <form method="post" onsubmit="this.querySelector('button').textContent='Analysing, please wait up to a minute...'">
       <textarea name="request_text" rows="8" cols="60" maxlength="3000">{escape(text)}</textarea><br>
       <button>Analyse</button>
     </form>
