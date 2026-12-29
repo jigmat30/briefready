@@ -1,23 +1,64 @@
 from flask import Flask, request
 from markupsafe import escape
 from rules import find_vague_words
+from ai import extract_points
+from verify import verify
+from gaps import find_missing
+from brief import build_brief
 
 app = Flask(__name__)
 
+def section(title, lines):
+    items = "".join(f"<li>{line}</li>" for line in lines) or "<li>None</li>"
+    return f"<h2>{title}</h2><ul>{items}</ul>"
+
+def box(title, box_id, content):
+    return f"""<h2>{title}</h2>
+    <textarea id="{box_id}" rows="16" cols="80">{escape(content)}</textarea><br>
+    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('{box_id}').value); this.textContent='Copied'">Copy</button>"""
+
+def review(text):
+    points = extract_points(text)
+    kept, rejected = verify(points, text)
+    print("Rejected:", rejected)
+
+    confirmed = []
+    unclear = []
+    for item in kept:
+        line = f"{escape(item.get('point', ''))} (client said: \"{escape(item.get('quote', ''))}\")"
+        if item.get("status") == "Confirmed":
+            confirmed.append(line)
+        else:
+            unclear.append(f"{line}<br>Ask: {escape(item.get('question', ''))}")
+
+    missing = [f"<b>{m['label']}:</b> {m['question']}" for m in find_missing(kept)]
+    brief, questions = build_brief(text, kept)
+    return (section("Confirmed", confirmed)
+            + section("Unclear", unclear)
+            + section("Missing", missing)
+            + box("Draft brief (you can edit it)", "brief", brief)
+            + box("Questions for the client", "questions", questions))
+
 @app.route("/", methods=["GET", "POST"])
 def home():
-    text = request.form.get("request_text", "")
-    items = ""
-    for word, question in find_vague_words(text):
-        items += f"<li><b>Unclear:</b> '{escape(word)}'. Ask: {question}</li>"
+    text = request.form.get("request_text", "").strip()
+    result = ""
+    if text:
+        try:
+            result = review(text)
+        except Exception as error:
+            print("AI error:", error)
+            result = "<p><b>The AI is unavailable right now.</b> Only the word check is shown. Please try again.</p>"
+        words = [f"{escape(w)}: {q}" for w, q in find_vague_words(text)]
+        result += section("Vague words found", words)
+
     return f"""
     <h1>BriefReady</h1>
     <form method="post">
-      <textarea name="request_text" rows="8" cols="60">{escape(text)}</textarea><br>
+      <textarea name="request_text" rows="8" cols="60" maxlength="3000">{escape(text)}</textarea><br>
       <button>Analyse</button>
     </form>
-    <p>{escape(text)}</p>
-    <ul>{items}</ul>
+    {result}
     """
 
 if __name__ == "__main__":
