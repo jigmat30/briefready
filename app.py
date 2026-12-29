@@ -1,71 +1,41 @@
-from flask import Flask, request
-from markupsafe import escape
+from flask import Flask, request, jsonify
 from rules import find_vague_words
 from ai import extract_points
 from verify import verify
-from gaps import find_missing
+from gaps import find_missing, CHECKLIST
 from brief import build_brief
 
 app = Flask(__name__)
 
-def section(title, lines):
-    items = "".join(f"<li>{line}</li>" for line in lines) or "<li>None</li>"
-    kind = title.split()[0].lower()
-    return f'<div class="card {kind}"><h2>{title}</h2><ul>{items}</ul></div>'
-
-def box(title, box_id, content):
-    return f"""<div class="card"><h2>{title}</h2>
-    <textarea id="{box_id}" rows="16">{escape(content)}</textarea>
-    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('{box_id}').value); this.textContent='Copied'">Copy</button></div>"""
-
-def review(text):
-    points = extract_points(text)
-    kept, rejected = verify(points, text)
-    print("Rejected:", rejected)
-
-    confirmed = []
-    unclear = []
-    for item in kept:
-        line = f"{escape(item.get('point', ''))} (client said: \"{escape(item.get('quote', ''))}\")"
-        if item.get("status") == "Confirmed":
-            confirmed.append(line)
-        else:
-            unclear.append(f"{line}<br>Ask: {escape(item.get('question', ''))}")
-
-    missing = [f"<b>{m['label']}:</b> {m['question']}" for m in find_missing(kept)]
-    brief, questions = build_brief(text, kept)
-    return (section("Confirmed", confirmed)
-            + section("Unclear", unclear)
-            + section("Missing", missing)
-            + box("Draft brief (you can edit it)", "brief", brief)
-            + box("Questions for the client", "questions", questions))
-
-@app.route("/", methods=["GET", "POST"])
+@app.route("/")
 def home():
-    text = request.form.get("request_text", "").strip()
-    result = ""
-    if text:
-        try:
-            result = review(text)
-        except Exception as error:
-            print("AI error:", error)
-            result = "<p><b>The AI is unavailable right now.</b> Only the word check is shown. Please try again.</p>"
-        words = [f"{escape(w)}: {q}" for w, q in find_vague_words(text)]
-        result += section("Vague words found", words)
+    return app.send_static_file("index.html")
 
-        return f"""<!doctype html>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BriefReady</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <h1>BriefReady</h1>
-    <p class="tagline">Turn a vague project request into a clear brief.</p>
-    <form method="post" onsubmit="this.querySelector('button').textContent='Analysing, please wait...'">
-      <textarea name="request_text" rows="6" maxlength="3000" placeholder="Paste the client's message here">{escape(text)}</textarea>
-      <button>Analyse</button>
-    </form>
-    {result}
-    """
+@app.route("/api/analyse", methods=["POST"])
+def analyse():
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("text", ""))[:3000].strip()
+    if not text:
+        return jsonify(error="Paste a message first."), 400
+
+    try:
+        kept, rejected = verify(extract_points(text), text)
+    except Exception as error:
+        print("AI error:", error)
+        words = [{"point": f"\"{w}\" is vague", "quote": w, "question": q}
+                 for w, q in find_vague_words(text)]
+        return jsonify(ai=False, confirmed=[], unclear=words, missing=[],
+                       completeness=0, brief="", questions="")
+
+    print("Rejected:", rejected)
+    confirmed = [i for i in kept if i.get("status") == "Confirmed"]
+    unclear = [i for i in kept if i.get("status") != "Confirmed"]
+    done = {i.get("area") for i in confirmed} - {i.get("area") for i in unclear}
+    brief, questions = build_brief(text, kept)
+    return jsonify(ai=True, confirmed=confirmed, unclear=unclear,
+                   missing=find_missing(kept),
+                   completeness=round(100 * len(done) / len(CHECKLIST)),
+                   brief=brief, questions=questions)
 
 if __name__ == "__main__":
     app.run(debug=True)

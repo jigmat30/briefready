@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefReady</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <strong class="logo"><span></span>BriefReady</strong>
+  <div><button id="historyBtn">History</button> <button id="newBtn" class="light">New brief</button></div>
+</header>
+<main>
+  <h1>Turn a client message into a clear brief</h1>
+  <p class="muted">Paste what the client wrote. We sort it into what is confirmed, unclear and missing.</p>
+  <ol class="steps"><li class="on">Paste the message</li><li>Analyse</li><li>Review and copy</li></ol>
+
+  <section id="history" class="panel" hidden>
+    <h2>History</h2>
+    <p class="muted">Saved only in this browser.</p>
+    <div id="historyList"></div>
+    <button id="clearHistory">Delete history</button>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="row"><label for="message">Client message</label><span id="words" class="muted">0 words</span></div>
+      <textarea id="message" rows="9" maxlength="3000" placeholder="Paste the client's message here, exactly as they wrote it."></textarea>
+      <p><button id="exampleBtn">Try an example</button> <button id="clearBtn">Clear</button></p>
+      <button id="analyseBtn" class="light big" disabled>Analyse brief</button>
+      <p id="status" class="muted" aria-live="polite"></p>
+      <div class="row"><b>Brief completeness</b><span id="percent">0%</span></div>
+      <progress id="bar" max="100" value="0"></progress>
+      <p class="muted small">Share of the ten brief areas that are fully confirmed.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Analysis</h2>
+      <div class="filters">
+        <button class="on" data-f="all">All</button>
+        <button class="green" data-f="confirmed">Confirmed</button>
+        <button class="amber" data-f="unclear">Unclear</button>
+        <button class="red" data-f="missing">Missing</button>
+      </div>
+      <article class="group green" data-g="confirmed"><h3>Confirmed <em>0 items</em></h3><p class="muted">Facts the client has stated clearly.</p><ul></ul></article>
+      <article class="group amber" data-g="unclear"><h3>Unclear <em>0 items</em></h3><p class="muted">Points that need a question back to the client.</p><ul></ul></article>
+      <article class="group red" data-g="missing"><h3>Missing <em>0 items</em></h3><p class="muted">Details the brief still needs.</p><ul></ul></article>
+      <p><button data-copy="brief" disabled>Copy brief</button> <button data-copy="questions" disabled>Copy questions</button> <button id="downloadBtn" disabled>Download</button></p>
+    </section>
+  </div>
+
+  <section id="editor" class="grid" hidden>
+    <div class="panel"><label for="brief">Draft brief (edit before copying)</label><textarea id="brief" rows="16"></textarea></div>
+    <div class="panel"><label for="questions">Questions for the client</label><textarea id="questions" rows="16"></textarea></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
