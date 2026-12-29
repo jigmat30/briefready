@@ -10,9 +10,13 @@ def build_brief(message, kept):
         confirmed = [i.get("point", "") for i in items if i.get("status") == "Confirmed"]
         unclear = [i for i in items if i.get("status") != "Confirmed"]
 
-        value = "; ".join(confirmed) or "To be confirmed"
-        if confirmed and unclear:
-            value += " (some details to be confirmed)"
+        value = "; ".join(confirmed)
+        if unclear:
+            quotes = "; ".join(f'"{i.get("quote", "")}"' for i in unclear)
+            note = f"Unclear, to be confirmed (client said {quotes})"
+            value = f"{value}. {note}" if value else note
+        elif not value:
+            value = "Missing, to be confirmed"
         details.append(f"{label}: {value}")
 
         if area in ("goal", "pages", "features", "content"):
