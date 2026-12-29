@@ -33,7 +33,11 @@ function show(data) {
     for (const item of items) {
       const li = add(list, "li", name === "missing" ? item.label : item.point);
       if (item.quote) add(li, "small", `Client said: “${item.quote}”`);
-      if (item.question) add(li, "small", "Ask: " + item.question);
+      if (item.question && name === "unclear") add(li, "small", "Ask: " + item.question);
+      if (item.quote && data.ai) {
+        add(li, "button", "Show in request").onclick = () => highlight(data.text, item.quote);
+        add(li, "button", name === "confirmed" ? "Mark unclear" : "Mark confirmed").onclick = () => relabel(data, item);
+      }
     }
   }
   const score = data ? data.completeness : 0;
@@ -45,13 +49,64 @@ function show(data) {
   $("questions").value = ready ? data.questions : "";
   document.querySelectorAll("[data-copy], #downloadBtn").forEach(b => b.disabled = !ready);
   step(data ? 2 : 0);
+  $("source").hidden = true;
+  drawTasks(ready ? data.confirmed : []);
+  shownBrief = $("brief").value;
+}
+
+let shownBrief = "";
+
+function highlight(text, quote) {
+  const clean = quote.replace(/^[\s.,!?"']+|[\s.,!?"']+$/g, "");
+  const at = text.toLowerCase().indexOf(clean.toLowerCase());
+  if (at < 0) return;
+  const box = $("source");
+  box.textContent = text.slice(0, at);
+  add(box, "mark", text.slice(at, at + clean.length));
+  box.append(text.slice(at + clean.length));
+  box.hidden = false;
+  box.scrollIntoView({ block: "nearest" });
+}
+
+async function relabel(data, item) {
+  if ($("brief").value !== shownBrief && !confirm("This rebuilds the brief and replaces your edits. Continue?")) return;
+  const old = item.status;
+  item.status = old === "Confirmed" ? "Unclear" : "Confirmed";
+  try {
+    const response = await fetch("/api/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: data.text, items: [...data.confirmed, ...data.unclear] })
+    });
+    if (!response.ok) throw new Error();
+    show({ ...(await response.json()), text: data.text });
+  } catch {
+    item.status = old;
+    $("status").textContent = "Could not change the label. Try again.";
+  }
+}
+
+function drawTasks(confirmed) {
+  const tasks = confirmed.filter(i => ["goal", "pages", "features", "content"].includes(i.area));
+  $("deliverables").hidden = !tasks.length;
+  $("tasks").textContent = "";
+  const count = () => $("progressText").textContent = `${tasks.filter(t => t.done).length} of ${tasks.length} completed`;
+  for (const task of tasks) {
+    const label = add($("tasks"), "label", "");
+    const tick = add(label, "input", "");
+    tick.type = "checkbox";
+    tick.checked = Boolean(task.done);
+    tick.onchange = () => { task.done = tick.checked; count(); };
+    label.append(" " + task.point);
+  }
+  count();
 }
 
 async function analyse() {
   const text = $("message").value.trim();
   const button = $("analyseBtn");
   button.disabled = true;
-  button.textContent = "Analysing…";
+  button.textContent = "Checking…";
   $("status").textContent = "This can take up to a minute.";
   show(null);
   step(1);
@@ -63,6 +118,7 @@ async function analyse() {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
+    data.text = text;
     show(data);
     $("status").textContent = data.ai ? "" : "The AI is busy. Only vague words are shown. Try again shortly.";
     if (data.ai) save([{ text, data }, ...load()].slice(0, 10));
@@ -70,7 +126,7 @@ async function analyse() {
     $("status").textContent = "Could not analyse. Check your connection and try again.";
     step(0);
   }
-  button.textContent = "Analyse brief";
+  button.textContent = "Check this request";
   typed();
 }
 
@@ -78,12 +134,12 @@ function drawHistory() {
   const box = $("historyList");
   box.textContent = "";
   const list = load();
-  if (!list.length) add(box, "p", "No briefs yet.");
+  if (!list.length) add(box, "p", "Nothing saved yet.");
   for (const entry of list) {
     add(box, "button", entry.text.slice(0, 80)).onclick = () => {
       $("message").value = entry.text;
       typed();
-      show(entry.data);
+      show({ ...entry.data, text: entry.text });
       $("history").hidden = true;
     };
   }

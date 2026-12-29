@@ -28,14 +28,38 @@ def analyse():
                        completeness=0, brief="", questions="")
 
     print("Rejected:", rejected)
+    return jsonify(make_result(text, kept))
+
+@app.route("/api/update", methods=["POST"])
+def update():
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("text", ""))[:3000]
+    items = [i for i in data.get("items", []) if isinstance(i, dict)]
+    kept, _ = verify(items, text)
+    return jsonify(make_result(text, kept))
+
+PRIORITY = {"High": ["goal", "pages", "features", "done", "deadline"],
+            "Medium": ["budget", "content", "audience"],
+            "Low": ["design", "responsibilities"]}
+
+def make_result(text, kept):
     confirmed = [i for i in kept if i.get("status") == "Confirmed"]
     unclear = [i for i in kept if i.get("status") != "Confirmed"]
+    missing = find_missing(kept)
     done = {i.get("area") for i in confirmed} - {i.get("area") for i in unclear}
-    brief, questions = build_brief(text, kept)
-    return jsonify(ai=True, confirmed=confirmed, unclear=unclear,
-                   missing=find_missing(kept),
-                   completeness=round(100 * len(done) / len(CHECKLIST)),
-                   brief=brief, questions=questions)
+    brief, _ = build_brief(text, kept)
+
+    defaults = {area: question for area, label, question in CHECKLIST}
+    lines = []
+    for level, areas in PRIORITY.items():
+        asks = [i.get("question") or defaults[i["area"]] for i in unclear if i.get("area") in areas]
+        asks += [m["question"] for m in missing if m["area"] in areas]
+        if asks:
+            lines += [f"{level} priority"] + [f"- {a}" for a in asks] + [""]
+
+    return dict(ai=True, confirmed=confirmed, unclear=unclear, missing=missing,
+                completeness=round(100 * len(done) / len(CHECKLIST)),
+                brief=brief, questions="\n".join(lines))
 
 if __name__ == "__main__":
     app.run(debug=True)
