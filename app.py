@@ -10,12 +10,13 @@ app = Flask(__name__)
 
 def section(title, lines):
     items = "".join(f"<li>{line}</li>" for line in lines) or "<li>None</li>"
-    return f"<h2>{title}</h2><ul>{items}</ul>"
+    kind = title.split()[0].lower()
+    return f'<div class="card {kind}"><h2>{title}</h2><ul>{items}</ul></div>'
 
 def box(title, box_id, content):
-    return f"""<h2>{title}</h2>
-    <textarea id="{box_id}" rows="16" cols="80">{escape(content)}</textarea><br>
-    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('{box_id}').value); this.textContent='Copied'">Copy</button>"""
+    return f"""<div class="card"><h2>{title}</h2>
+    <textarea id="{box_id}" rows="16">{escape(content)}</textarea>
+    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('{box_id}').value); this.textContent='Copied'">Copy</button></div>"""
 
 def review(text):
     points = extract_points(text)
@@ -52,10 +53,15 @@ def home():
         words = [f"{escape(w)}: {q}" for w, q in find_vague_words(text)]
         result += section("Vague words found", words)
 
-    return f"""
+        return f"""<!doctype html>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BriefReady</title>
+    <link rel="stylesheet" href="/static/style.css">
     <h1>BriefReady</h1>
-        <form method="post" onsubmit="this.querySelector('button').textContent='Analysing, please wait up to a minute...'">
-      <textarea name="request_text" rows="8" cols="60" maxlength="3000">{escape(text)}</textarea><br>
+    <p class="tagline">Turn a vague project request into a clear brief.</p>
+    <form method="post" onsubmit="this.querySelector('button').textContent='Analysing, please wait...'">
+      <textarea name="request_text" rows="6" maxlength="3000" placeholder="Paste the client's message here">{escape(text)}</textarea>
       <button>Analyse</button>
     </form>
     {result}
