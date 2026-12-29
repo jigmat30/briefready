@@ -4,65 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BriefReady</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header>
-  <strong class="logo">BriefReady</strong>
-  <div><button id="historyBtn">Past briefs</button> <button id="newBtn" class="light">Start over</button></div>
+  <strong class="logo">Brief<span>Ready</span></strong>
+  <nav><button id="historyBtn">Past briefs</button> <button id="newBtn" class="primary">Start a new brief</button></nav>
 </header>
 <main>
-  <h1>Ask the right questions before you build</h1>
-  <p class="muted">Drop in a project request and see what is settled, what is fuzzy and what nobody has said yet.</p>
-  <ol class="steps"><li class="on">Add the request</li><li>Check it</li><li>Send your questions</li></ol>
-
-  <section id="history" class="panel" hidden>
-    <h2>Past briefs</h2>
-    <p class="muted">Saved only in this browser.</p>
-    <div id="historyList"></div>
-    <button id="clearHistory">Delete past briefs</button>
-  </section>
-
-  <div class="grid">
-    <section class="panel">
-      <div class="row"><label for="message">The request, in their words</label><span id="words" class="muted">0 words</span></div>
-      <textarea id="message" rows="9" maxlength="3000" placeholder="For example: a chat message or email asking you to make something"></textarea>
-      <div id="source" hidden></div>
-      <p><button id="exampleBtn">Use a sample</button> <button id="clearBtn">Empty the box</button></p>
-      <button id="analyseBtn" class="light big" disabled>Check this request</button>
-      <p id="status" class="muted" aria-live="polite"></p>
-      <div class="row"><b>How much is settled</b><span id="percent">0%</span></div>
-      <progress id="bar" max="100" value="0"></progress>
-      <p class="muted small">Out of ten things every project needs to agree on.</p>
-    </section>
-
-    <section class="panel">
-      <h2>What we found</h2>
-      <div class="filters">
-        <button class="on" data-f="all">All</button>
-        <button class="green" data-f="confirmed">Confirmed</button>
-        <button class="amber" data-f="unclear">Unclear</button>
-        <button class="red" data-f="missing">Missing</button>
-      </div>
-      <article class="group green" data-g="confirmed"><h3>Confirmed <em>0 items</em></h3><p class="muted">Safe to build from.</p><ul></ul></article>
-      <article class="group amber" data-g="unclear"><h3>Unclear <em>0 items</em></h3><p class="muted">Said, but open to more than one meaning.</p><ul></ul></article>
-      <article class="group red" data-g="missing"><h3>Missing <em>0 items</em></h3><p class="muted">Not mentioned at all.</p><ul></ul></article>
-      <p><button data-copy="brief" disabled>Copy brief</button> <button data-copy="questions" disabled>Copy questions</button> <button id="downloadBtn" disabled>Save as text file</button></p>
-    </section>
+  <div class="hero">
+    <h1>Ask the right questions before you build</h1>
+    <p class="muted">Paste a project request and see what is settled, what is fuzzy and what nobody has said yet.</p>
+    <ol class="steps"><li class="on">Add the request</li><li>Check it</li><li>Send your questions</li></ol>
   </div>
 
-  <section id="deliverables" class="panel" hidden>
-    <h2>Deliverables checklist</h2>
-    <p id="progressText" class="muted"></p>
-    <div id="tasks"></div>
+  <section id="history" class="panel" hidden>
+    <h2>Past briefs</h2><p class="muted">Saved only in this browser.</p>
+    <div id="historyList"></div><button id="clearHistory">Delete past briefs</button>
+  </section>
+
+  <section class="panel">
+    <div class="row"><label for="message">The request, in their words</label><span id="words" class="muted">0 words</span></div>
+    <textarea id="message" rows="5" maxlength="3000" placeholder="Paste the chat message or email here"></textarea>
+    <div id="source" hidden></div>
+    <div class="actions">
+      <button id="analyseBtn" class="primary" disabled>Check this request</button>
+      <button id="exampleBtn">Use a sample</button>
+      <button id="clearBtn">Empty the box</button>
+      <span id="status" class="muted" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row"><b>Project areas settled</b><b id="percent">0 of 10</b></div>
+    <progress id="bar" max="100" value="0"></progress>
+    <div class="filters">
+      <button class="on" data-f="all">All</button><button data-f="confirmed">Confirmed</button>
+      <button data-f="unclear">Unclear</button><button data-f="missing">Missing</button>
+    </div>
+    <div class="results">
+      <article class="group green" data-g="confirmed"><h3>Confirmed <em>0 items</em></h3><p class="muted">Safe to build from.</p><ul></ul></article>
+      <article class="group amber" data-g="unclear"><h3>Unclear <em>0 items</em></h3><p class="muted">Could mean more than one thing.</p><ul></ul></article>
+      <article class="group red" data-g="missing"><h3>Missing <em>0 items</em></h3><p class="muted">Not mentioned at all.</p><ul></ul></article>
+    </div>
   </section>
 
   <section id="editor" class="grid" hidden>
-    <div class="panel"><label for="brief">Your draft brief (change anything)</label><textarea id="brief" rows="16"></textarea></div>
-    <div class="panel"><label for="questions">Questions to send back</label><textarea id="questions" rows="16"></textarea></div>
+    <div class="panel">
+      <label for="questions">Message to send your client</label>
+      <textarea id="questions" rows="16"></textarea>
+      <div class="actions"><button class="primary" data-copy="questions" disabled>Copy message</button></div>
+    </div>
+    <div class="panel">
+      <label for="brief">Draft brief (you can edit it)</label>
+      <textarea id="brief" rows="16"></textarea>
+      <div class="actions"><button class="primary" data-copy="brief" disabled>Copy brief</button><button id="downloadBtn" disabled>Save as text file</button></div>
+    </div>
+  </section>
+
+  <section id="deliverables" class="panel" hidden>
+    <h2>Deliverables checklist</h2><p id="progressText" class="muted"></p><div id="tasks"></div>
   </section>
 </main>
+<footer class="muted">BriefReady by team Unimate. Results are a draft, so check them before you rely on them. Remove private details before pasting.</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

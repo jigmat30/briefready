@@ -50,16 +50,20 @@ def make_result(text, kept):
     brief, _ = build_brief(text, kept)
 
     defaults = {area: question for area, label, question in CHECKLIST}
-    lines = []
-    for level, areas in PRIORITY.items():
-        asks = [i.get("question") or defaults[i["area"]] for i in unclear if i.get("area") in areas]
+    asks = []
+    for areas in PRIORITY.values():   # most important questions come first
+        asks += [i.get("question") or defaults[i["area"]] for i in unclear if i.get("area") in areas]
         asks += [m["question"] for m in missing if m["area"] in areas]
-        if asks:
-            lines += [f"{level} priority"] + [f"- {a}" for a in asks] + [""]
+    message = ""
+    if asks:
+        numbered = "\n".join(f"{n}. {q}" for n, q in enumerate(asks, 1))
+        message = ("Hi,\n\nThank you for your request. Before I start, "
+                   "could you help me with these details?\n\n"
+                   f"{numbered}\n\nThank you!")
 
     return dict(ai=True, confirmed=confirmed, unclear=unclear, missing=missing,
                 completeness=round(100 * len(done) / len(CHECKLIST)),
-                brief=brief, questions="\n".join(lines))
+                brief=brief, questions=message)
 
 if __name__ == "__main__":
     app.run(debug=True)

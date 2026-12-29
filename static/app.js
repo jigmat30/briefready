@@ -33,7 +33,7 @@ function show(data) {
     for (const item of items) {
       const li = add(list, "li", name === "missing" ? item.label : item.point);
       if (item.quote) add(li, "small", `Client said: “${item.quote}”`);
-      if (item.question && name === "unclear") add(li, "small", "Ask: " + item.question);
+      if (item.question) add(li, "small", "Ask: " + item.question);
       if (item.quote && data.ai) {
         add(li, "button", "Show in request").onclick = () => highlight(data.text, item.quote);
         add(li, "button", name === "confirmed" ? "Mark unclear" : "Mark confirmed").onclick = () => relabel(data, item);
@@ -42,7 +42,7 @@ function show(data) {
   }
   const score = data ? data.completeness : 0;
   $("bar").value = score;
-  $("percent").textContent = score + "%";
+  $("percent").textContent = `${score / 10} of 10`;
   const ready = Boolean(data && data.brief);
   $("editor").hidden = !ready;
   $("brief").value = ready ? data.brief : "";
